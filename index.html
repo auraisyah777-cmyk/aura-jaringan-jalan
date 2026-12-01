@@ -61,6 +61,62 @@
                 height: calc(100% - 64px);
             }
         }
+		/* WIDGET FILTER GENANGAN */
+.filter-genangan-control {
+    background: white;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    font-family: Arial, sans-serif;
+    width: 190px;
+}
+
+.filter-genangan-control label {
+    display: block;
+    font-weight: bold;
+    color: #24618a;
+    margin-bottom: 8px;
+}
+
+.filter-genangan-control select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: white;
+}
+
+/* WIDGET INFORMASI PETA */
+.info-peta-control {
+    background: white;
+    padding: 12px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    font-family: Arial, sans-serif;
+    width: 220px;
+    line-height: 1.5;
+}
+
+.info-peta-control h3 {
+    color: #24618a;
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+.info-peta-control p {
+    font-size: 12px;
+    margin: 5px 0;
+}
+
+@media (max-width: 650px) {
+    .filter-genangan-control {
+        width: 150px;
+    }
+
+    .info-peta-control {
+        width: 170px;
+    }
+}
         </style>
         <title>Jaringan Kereta Api dan Sebaran Genangan Air di DKI Jakarta</title>
     </head>
@@ -497,7 +553,137 @@
                     isLayersListExpanded = !isLayersListExpanded;
                 }, 500);
             }  
-        });       
+        });    
+		// ======================================
+// WIDGET 1: FILTER GENANGAN AIR
+// ======================================
+
+var kecamatanTerpilih = '';
+
+var filterGenangan = L.control({
+    position: 'topright'
+});
+
+filterGenangan.onAdd = function(map) {
+    var div = L.DomUtil.create(
+        'div',
+        'filter-genangan-control'
+    );
+
+    div.innerHTML = `
+        <label>Filter Genangan Air</label>
+        <select id="filterKecamatan">
+            <option value="">Semua Kecamatan</option>
+        </select>
+    `;
+
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+
+    return div;
+};
+
+filterGenangan.addTo(map);
+
+// Mengambil daftar kecamatan dari data genangan
+var daftarKecamatan = [...new Set(
+    json_GenanganAir_1.features
+        .map(function(feature) {
+            return feature.properties.kecamatan;
+        })
+        .filter(function(value) {
+            return value && value.trim() !== '';
+        })
+)].sort();
+
+var pilihanKecamatan =
+    document.getElementById('filterKecamatan');
+
+daftarKecamatan.forEach(function(kecamatan) {
+    var option = document.createElement('option');
+    option.value = kecamatan;
+    option.textContent = kecamatan;
+    pilihanKecamatan.appendChild(option);
+});
+
+// Fungsi filter
+pilihanKecamatan.addEventListener('change', function() {
+    kecamatanTerpilih = this.value;
+
+    layer_GenanganAir_1.eachLayer(function(layer) {
+        var kecamatan = layer.feature.properties.kecamatan;
+
+        if (
+            kecamatanTerpilih === '' ||
+            kecamatan === kecamatanTerpilih
+        ) {
+            layer.setStyle({
+                opacity: 1,
+                fillOpacity: 1
+            });
+        } else {
+            layer.setStyle({
+                opacity: 0,
+                fillOpacity: 0
+            });
+        }
+    });
+});
+
+
+// ======================================
+// WIDGET 2: INFORMASI PETA
+// ======================================
+
+var informasiPeta = L.control({
+    position: 'bottomright'
+});
+
+informasiPeta.onAdd = function(map) {
+    var div = L.DomUtil.create(
+        'div',
+        'info-peta-control'
+    );
+
+    div.innerHTML = `
+        <h3>Informasi Peta</h3>
+
+        <p>
+            WebGIS ini menyajikan informasi
+            jaringan kereta api dan sebaran
+            genangan air di DKI Jakarta.
+        </p>
+
+        <p>
+            <b>Petunjuk:</b>
+        </p>
+
+        <p>
+            • Gunakan filter untuk memilih
+            kecamatan.
+        </p>
+
+        <p>
+            • Klik objek pada peta untuk
+            melihat informasi atribut.
+        </p>
+
+        <p>
+            • Gunakan menu layer untuk
+            mengatur tampilan peta.
+        </p>
+    `;
+
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+
+    return div;
+};
+
+informasiPeta.addTo(map);
+setTimeout(function() {
+    map.invalidateSize();
+}, 300);
         setBounds();
         </script>        
     </body>
